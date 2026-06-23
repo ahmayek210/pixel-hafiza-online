@@ -1,0 +1,2790 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090a12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="İki oyunculu gerçek zamanlı 4x4 desen hafıza oyunu.">
+  <title>Pixel Hafıza — İki Oyunculu Hafıza Düellosu</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #090a12;
+  --bg-soft: #10121f;
+  --panel: rgba(20, 22, 37, 0.82);
+  --panel-strong: rgba(25, 28, 47, 0.96);
+  --panel-soft: rgba(255, 255, 255, 0.055);
+  --text: #f8f7ff;
+  --muted: #a8abc0;
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --primary: #ff6b35;
+  --primary-2: #ff3f7f;
+  --cyan: #58e8ff;
+  --violet: #8c7cff;
+  --lime: #b6ff6a;
+  --success: #56e39f;
+  --danger: #ff627d;
+  --warning: #ffd166;
+  --shadow: 0 30px 90px rgba(0, 0, 0, 0.46);
+  --radius-xl: 30px;
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --timer-progress: 360deg;
+  font-family: Inter, ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: hidden;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 8% 0%, rgba(140, 124, 255, 0.20), transparent 30rem),
+    radial-gradient(circle at 100% 24%, rgba(88, 232, 255, 0.13), transparent 26rem),
+    radial-gradient(circle at 45% 100%, rgba(255, 63, 127, 0.12), transparent 34rem),
+    linear-gradient(155deg, #090a12 0%, #0d0f1b 54%, #090a12 100%);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0.15;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+.card {
+  touch-action: manipulation;
+}
+
+.ambient {
+  position: fixed;
+  z-index: -1;
+  width: 280px;
+  aspect-ratio: 1;
+  border-radius: 38% 62% 70% 30% / 39% 38% 62% 61%;
+  filter: blur(52px);
+  opacity: 0.16;
+  pointer-events: none;
+  animation: drift 13s ease-in-out infinite alternate;
+}
+
+.ambient-one {
+  top: 8%;
+  left: -170px;
+  background: var(--violet);
+}
+
+.ambient-two {
+  right: -170px;
+  bottom: 5%;
+  background: var(--primary-2);
+  animation-delay: -5s;
+}
+
+.app-shell {
+  width: min(calc(100% - 28px), 880px);
+  margin: 0 auto;
+  padding: max(18px, env(safe-area-inset-top)) 0 max(34px, env(safe-area-inset-bottom));
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: repeat(2, 10px);
+  grid-template-rows: repeat(2, 10px);
+  gap: 3px;
+  width: 34px;
+  height: 34px;
+  place-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+
+.brand-mark span {
+  border-radius: 3px;
+  background: var(--primary);
+}
+
+.brand-mark span:nth-child(2) { background: var(--cyan); }
+.brand-mark span:nth-child(3) { background: var(--violet); }
+.brand-mark span:nth-child(4) { background: var(--primary-2); }
+
+.brand-copy {
+  min-width: 0;
+}
+
+.brand-copy p,
+.brand-copy h1 {
+  margin: 0;
+}
+
+.brand-copy p {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.brand-copy h1 {
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: clamp(1.15rem, 4.3vw, 1.55rem);
+  letter-spacing: -0.045em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-button,
+.header-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+}
+
+.icon-button {
+  width: 44px;
+  padding: 0;
+}
+
+.icon-button svg {
+  width: 19px;
+  height: 19px;
+}
+
+.icon-button[aria-pressed="false"] {
+  color: var(--muted);
+}
+
+.header-button {
+  padding: 0 13px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.card {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.07), transparent 46%),
+    var(--panel);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(22px) saturate(120%);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+}
+
+.screen {
+  animation: screenIn 360ms cubic-bezier(.2, .85, .25, 1);
+}
+
+.home-card {
+  overflow: hidden;
+  padding: clamp(22px, 5vw, 42px);
+}
+
+.home-card::after {
+  content: "";
+  position: absolute;
+  top: -160px;
+  right: -160px;
+  width: 330px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(88, 232, 255, 0.20), transparent 66%);
+  pointer-events: none;
+}
+
+.hero {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(230px, 0.85fr);
+  align-items: center;
+  gap: clamp(28px, 6vw, 58px);
+  margin-bottom: clamp(26px, 5vw, 40px);
+}
+
+.hero-copy h2 {
+  max-width: 610px;
+  margin: 8px 0 13px;
+  font-size: clamp(2rem, 7.4vw, 4rem);
+  line-height: 0.98;
+  letter-spacing: -0.07em;
+}
+
+.hero-copy h2 em {
+  color: var(--cyan);
+  font-style: normal;
+  text-shadow: 0 0 28px rgba(88, 232, 255, 0.25);
+}
+
+.hero-copy > p {
+  max-width: 540px;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(0.92rem, 2.5vw, 1.05rem);
+  line-height: 1.64;
+}
+
+.kicker,
+.label {
+  margin: 0;
+  color: var(--warning);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.rule-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 19px;
+}
+
+.rule-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: #d7d9e7;
+  background: rgba(255, 255, 255, 0.045);
+  font-size: 0.76rem;
+  font-weight: 760;
+}
+
+.rule-chip i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 14px currentColor;
+}
+
+.rule-chip:nth-child(2) i { background: var(--cyan); }
+.rule-chip:nth-child(3) i { background: var(--lime); }
+
+.hero-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 270px;
+}
+
+.hero-orbit {
+  position: absolute;
+  width: 118%;
+  aspect-ratio: 1;
+  border: 1px dashed rgba(255, 255, 255, 0.11);
+  border-radius: 50%;
+  animation: spin 22s linear infinite;
+}
+
+.hero-orbit::before,
+.hero-orbit::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--cyan);
+  box-shadow: 0 0 22px rgba(88, 232, 255, 0.7);
+}
+
+.hero-orbit::before { top: 13%; left: 13%; }
+.hero-orbit::after { right: 9%; bottom: 18%; background: var(--primary-2); }
+
+.mini-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: min(100%, 250px);
+  aspect-ratio: 1;
+  padding: 17px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 29px;
+  background: rgba(10, 12, 22, 0.78);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transform: rotate(4deg);
+}
+
+.mini-grid span {
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.mini-grid .filled {
+  background: linear-gradient(145deg, var(--primary), var(--primary-2));
+  box-shadow: 0 8px 22px rgba(255, 63, 127, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  animation: tileGlow 2.4s ease-in-out infinite alternate;
+}
+
+.mini-grid .filled.cyan {
+  background: linear-gradient(145deg, #72f2ff, #3bb9ff);
+  box-shadow: 0 8px 22px rgba(88, 232, 255, 0.22);
+  animation-delay: -1.2s;
+}
+
+.entry-panel {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 18px;
+  padding: clamp(18px, 4vw, 25px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: rgba(7, 8, 16, 0.44);
+}
+
+.entry-divider {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 7px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--panel-strong);
+  font-size: 0.66rem;
+  font-weight: 900;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field > span {
+  color: #d7d8e5;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.input-wrap svg {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+input {
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px 0 45px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  outline: none;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+input::placeholder {
+  color: #74788f;
+}
+
+input:focus {
+  border-color: rgba(88, 232, 255, 0.72);
+  background: rgba(88, 232, 255, 0.055);
+  box-shadow: 0 0 0 4px rgba(88, 232, 255, 0.10);
+}
+
+#roomCodeInput {
+  padding-right: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 900;
+}
+
+.entry-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 0 20px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-weight: 900;
+  letter-spacing: -0.012em;
+  transition: transform 120ms ease, filter 150ms ease, opacity 150ms ease, border-color 150ms ease;
+}
+
+.button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.22), transparent 75%);
+  transform: translateX(-100%);
+  transition: opacity 150ms ease;
+}
+
+.button:hover:not(:disabled)::after {
+  opacity: 1;
+  animation: shine 720ms ease;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+  filter: grayscale(0.35);
+}
+
+.button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.button-primary {
+  color: #170b0d;
+  background: linear-gradient(135deg, #ff8a45 0%, var(--primary) 42%, var(--primary-2) 100%);
+  box-shadow: 0 14px 34px rgba(255, 63, 127, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.button-secondary {
+  color: #071116;
+  background: linear-gradient(135deg, #8af4ff, var(--cyan));
+  box-shadow: 0 12px 28px rgba(88, 232, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.button-ghost {
+  color: var(--muted);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: none;
+}
+
+.create-block {
+  display: grid;
+  gap: 10px;
+}
+
+.create-block .button {
+  width: 100%;
+}
+
+.small-note {
+  position: relative;
+  z-index: 1;
+  margin: 17px 4px 0;
+  color: #83879c;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.room-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.room-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 19px;
+}
+
+.room-code-wrap {
+  min-width: 0;
+}
+
+.room-code {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+}
+
+.room-code span {
+  overflow: hidden;
+  font-size: clamp(1.35rem, 6vw, 1.95rem);
+  font-weight: 950;
+  letter-spacing: 0.15em;
+  text-overflow: ellipsis;
+}
+
+.copy-pill {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--cyan);
+  background: rgba(88, 232, 255, 0.07);
+  font-size: 0.68rem;
+  font-weight: 850;
+}
+
+.connection-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 209, 102, 0.19);
+  border-radius: 999px;
+  color: var(--warning);
+  background: rgba(255, 209, 102, 0.08);
+  font-size: 0.72rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.connection-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 12px currentColor;
+  animation: blink 1.1s ease-in-out infinite;
+}
+
+.connection-badge.online {
+  color: var(--success);
+  border-color: rgba(86, 227, 159, 0.19);
+  background: rgba(86, 227, 159, 0.08);
+}
+
+.connection-badge.online::before {
+  animation: none;
+}
+
+.connection-badge.offline {
+  color: var(--danger);
+  border-color: rgba(255, 98, 125, 0.19);
+  background: rgba(255, 98, 125, 0.08);
+}
+
+.score-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr);
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.player-score {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 17px 20px;
+}
+
+.player-score-right {
+  direction: rtl;
+  text-align: right;
+}
+
+.player-score-right > * {
+  direction: ltr;
+}
+
+.player-avatar {
+  display: grid;
+  width: 42px;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 14px;
+  color: var(--cyan);
+  background: rgba(88, 232, 255, 0.08);
+  font-weight: 950;
+}
+
+.player-score-right .player-avatar {
+  color: #ff9abb;
+  background: rgba(255, 63, 127, 0.09);
+}
+
+.player-meta {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.player-seat {
+  color: var(--muted);
+  font-size: 0.63rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.player-name {
+  overflow: hidden;
+  font-size: 0.94rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score {
+  color: var(--cyan);
+  font-size: clamp(1.8rem, 6vw, 2.4rem);
+  font-weight: 950;
+  line-height: 1;
+  text-shadow: 0 0 24px rgba(88, 232, 255, 0.28);
+}
+
+.player-score-right .score {
+  color: #ff7aa7;
+  text-shadow: 0 0 24px rgba(255, 63, 127, 0.25);
+}
+
+.score-center {
+  position: relative;
+  display: grid;
+  place-content: center;
+  color: var(--muted);
+  text-align: center;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.score-center::before,
+.score-center::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 100%;
+  background: var(--line);
+}
+
+.score-center::after {
+  right: 0;
+  left: auto;
+}
+
+.score-center span {
+  font-size: 0.58rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+
+.score-center strong {
+  margin-top: 1px;
+  color: var(--text);
+  font-size: 1.55rem;
+}
+
+.lobby-panel,
+.game-panel,
+.match-panel {
+  padding: clamp(21px, 5vw, 34px);
+}
+
+.panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.lobby-panel h2,
+.match-panel h2 {
+  margin: 7px 0 8px;
+  font-size: clamp(1.45rem, 5vw, 2rem);
+  letter-spacing: -0.045em;
+}
+
+#lobbyText,
+#matchText,
+.phase-text {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.58;
+}
+
+.waiting-pulse {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(88, 232, 255, 0.10);
+}
+
+.waiting-pulse::before,
+.waiting-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 18px rgba(88, 232, 255, 0.6);
+}
+
+.waiting-pulse::after {
+  inset: 0;
+  background: transparent;
+  border: 1px solid rgba(88, 232, 255, 0.45);
+  animation: radar 1.8s ease-out infinite;
+}
+
+.ready-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 24px 0 18px;
+}
+
+.ready-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.ready-item strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ready-state {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.ready-state.is-ready {
+  color: var(--success);
+}
+
+.lobby-panel > .button,
+.match-panel > .button {
+  width: 100%;
+}
+
+.game-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.game-heading h2 {
+  margin: 6px 0 0;
+  font-size: clamp(1.65rem, 6vw, 2.45rem);
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.timer {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  width: 82px;
+  aspect-ratio: 1;
+  place-content: center;
+  border-radius: 50%;
+  text-align: center;
+  background: conic-gradient(var(--cyan) var(--timer-progress), rgba(255, 255, 255, 0.08) 0);
+  box-shadow: 0 0 32px rgba(88, 232, 255, 0.09);
+}
+
+.timer::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--line);
+  border-radius: inherit;
+  background: #111321;
+}
+
+.timer > * {
+  position: relative;
+  z-index: 1;
+}
+
+.timer span {
+  font-size: 1.75rem;
+  font-weight: 950;
+  line-height: 1;
+}
+
+.timer small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.58rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.timer.is-danger {
+  background: conic-gradient(var(--danger) var(--timer-progress), rgba(255, 255, 255, 0.08) 0);
+  box-shadow: 0 0 35px rgba(255, 98, 125, 0.18);
+  animation: dangerPulse 720ms ease-in-out infinite alternate;
+}
+
+.phase-text {
+  min-height: 48px;
+  margin: 13px 0 18px;
+}
+
+.phase-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+.phase-step {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.phase-step::after {
+  content: "";
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan), var(--violet));
+  transition: width 260ms ease;
+}
+
+body[data-phase="waiting"] .phase-step:nth-child(1)::after,
+body[data-phase="preview"] .phase-step:nth-child(-n+2)::after,
+body[data-phase="drawing"] .phase-step::after,
+body[data-phase="grace"] .phase-step::after,
+body[data-phase="expired"] .phase-step::after,
+body[data-phase="finished"] .phase-step::after {
+  width: 100%;
+}
+
+.board-wrap {
+  position: relative;
+  width: min(100%, 500px);
+  margin: 0 auto;
+}
+
+.board-glow {
+  position: absolute;
+  inset: 14% 10%;
+  border-radius: 30%;
+  background: rgba(88, 232, 255, 0.12);
+  filter: blur(48px);
+  pointer-events: none;
+  transition: background 250ms ease;
+}
+
+body[data-phase="drawing"] .board-glow {
+  background: rgba(255, 63, 127, 0.13);
+}
+
+.board {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(7px, 2.2vw, 12px);
+  width: 100%;
+  padding: clamp(11px, 3vw, 17px);
+  border: 1px solid var(--line-strong);
+  border-radius: 28px;
+  background: rgba(5, 6, 12, 0.76);
+  box-shadow: 0 25px 55px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.cell {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: clamp(11px, 3.2vw, 20px);
+  cursor: default;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.08), transparent 40%),
+    rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 100ms ease, background 140ms ease, box-shadow 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+.cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(145deg, #ff904c 0%, var(--primary) 42%, var(--primary-2) 100%);
+  transform: scale(0.72) rotate(-5deg);
+  transition: opacity 140ms ease, transform 180ms cubic-bezier(.2, .9, .2, 1.2);
+}
+
+.cell::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  left: 14%;
+  width: 42%;
+  height: 25%;
+  border-radius: 50%;
+  opacity: 0;
+  background: rgba(255, 255, 255, 0.28);
+  filter: blur(7px);
+  transform: rotate(-25deg);
+  transition: opacity 160ms ease;
+}
+
+.cell.editable {
+  cursor: pointer;
+}
+
+.cell.editable:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.cell.editable:active {
+  transform: scale(0.91);
+}
+
+.cell.filled {
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 10px 24px rgba(255, 63, 127, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.cell.filled::before {
+  opacity: 1;
+  transform: scale(1) rotate(0);
+}
+
+.cell.filled::after {
+  opacity: 1;
+}
+
+.cell.preview::before {
+  background: linear-gradient(145deg, #8af4ff, #42d7ee 50%, #7d78ff);
+}
+
+.cell.preview {
+  box-shadow: 0 10px 26px rgba(88, 232, 255, 0.21);
+  animation: pixelIn 240ms cubic-bezier(.2, .9, .2, 1.25) both;
+}
+
+.cell.disabled {
+  opacity: 0.72;
+}
+
+.game-actions {
+  display: grid;
+  grid-template-columns: minmax(170px, 0.75fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 15px;
+  margin-top: 18px;
+}
+
+.submission-status {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.42;
+}
+
+.round-result {
+  position: relative;
+  overflow: hidden;
+  margin-top: 20px;
+  padding: 19px;
+  border: 1px solid rgba(140, 124, 255, 0.22);
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(140, 124, 255, 0.12), rgba(88, 232, 255, 0.055));
+}
+
+.round-result::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  bottom: -90px;
+  width: 180px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(140, 124, 255, 0.12);
+  filter: blur(20px);
+}
+
+.round-result h3 {
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 13px;
+  font-size: 1.15rem;
+}
+
+.result-details {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.82rem;
+}
+
+.result-row:first-child {
+  border-top: 0;
+}
+
+.result-row span:last-child {
+  color: var(--cyan);
+  font-weight: 900;
+}
+
+.match-panel {
+  overflow: hidden;
+  text-align: center;
+}
+
+.match-panel::before {
+  content: "";
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  width: 290px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 209, 102, 0.13);
+  filter: blur(40px);
+  transform: translateX(-50%);
+}
+
+.match-crown {
+  position: relative;
+  display: grid;
+  width: 72px;
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  place-items: center;
+  border: 1px solid rgba(255, 209, 102, 0.25);
+  border-radius: 24px;
+  color: var(--warning);
+  background: rgba(255, 209, 102, 0.08);
+  box-shadow: 0 0 40px rgba(255, 209, 102, 0.12);
+}
+
+.match-crown svg {
+  width: 36px;
+  height: 36px;
+}
+
+.notice,
+.toast {
+  padding: 14px 16px;
+  border-radius: 15px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.notice {
+  margin-bottom: 14px;
+}
+
+.notice-error {
+  color: #ffd9df;
+  border: 1px solid rgba(255, 98, 125, 0.27);
+  background: rgba(255, 98, 125, 0.12);
+}
+
+.toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  width: min(calc(100% - 28px), 460px);
+  margin: 0;
+  color: var(--text);
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  background: rgba(22, 24, 39, 0.95);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.43);
+  backdrop-filter: blur(20px);
+  transform: translateX(-50%);
+  animation: toastIn 260ms cubic-bezier(.2, .9, .2, 1.15);
+}
+
+.celebration-layer {
+  position: fixed;
+  z-index: 120;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti {
+  position: absolute;
+  top: -24px;
+  left: var(--x);
+  width: var(--w);
+  height: calc(var(--w) * 1.8);
+  border-radius: 3px;
+  background: var(--c);
+  opacity: 0;
+  animation: confettiFall var(--d) cubic-bezier(.15, .6, .35, 1) forwards;
+  animation-delay: var(--delay);
+}
+
+.hidden {
+  display: none !important;
+}
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pixelIn {
+  from { transform: scale(0.72); opacity: 0.45; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes tileGlow {
+  from { filter: brightness(0.94); transform: scale(0.96); }
+  to { filter: brightness(1.12); transform: scale(1); }
+}
+
+@keyframes blink {
+  50% { opacity: 0.35; }
+}
+
+@keyframes dangerPulse {
+  from { transform: scale(0.98); }
+  to { transform: scale(1.04); }
+}
+
+@keyframes radar {
+  from { opacity: 0.7; transform: scale(0.42); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+
+@keyframes drift {
+  from { transform: translate3d(0, -10px, 0) rotate(0); }
+  to { transform: translate3d(30px, 30px, 0) rotate(25deg); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes shine {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 14px) scale(0.97); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes confettiFall {
+  0% { opacity: 0; transform: translate3d(0, -20px, 0) rotate(0); }
+  10% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 110vh, 0) rotate(var(--rot)); }
+}
+
+@media (max-width: 740px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-visual {
+    order: -1;
+    min-height: 190px;
+  }
+
+  .mini-grid {
+    width: 184px;
+    padding: 13px;
+    gap: 6px;
+    border-radius: 24px;
+  }
+
+  .hero-orbit {
+    width: 225px;
+  }
+
+  .hero-copy {
+    text-align: center;
+  }
+
+  .hero-copy > p {
+    margin-inline: auto;
+  }
+
+  .rule-chips {
+    justify-content: center;
+  }
+
+  .entry-panel {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .entry-divider {
+    position: relative;
+    width: auto;
+    height: 20px;
+    margin: -2px 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .entry-divider::before,
+  .entry-divider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: calc(50% - 24px);
+    height: 1px;
+    background: var(--line);
+  }
+
+  .entry-divider::before { left: 0; }
+  .entry-divider::after { right: 0; }
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    width: min(calc(100% - 16px), 880px);
+    padding-top: max(12px, env(safe-area-inset-top));
+  }
+
+  .app-header {
+    margin-inline: 4px;
+  }
+
+  .brand-copy p {
+    display: none;
+  }
+
+  .brand-copy h1 {
+    font-size: 1.12rem;
+  }
+
+  .header-button {
+    min-height: 40px;
+    padding-inline: 10px;
+    font-size: 0.72rem;
+  }
+
+  .icon-button {
+    width: 40px;
+    min-height: 40px;
+  }
+
+  .home-card {
+    padding: 21px 17px;
+    border-radius: 25px;
+  }
+
+  .hero-copy h2 {
+    font-size: clamp(2rem, 11vw, 3rem);
+  }
+
+  .score-card {
+    grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr);
+  }
+
+  .player-score {
+    grid-template-columns: 1fr auto;
+    gap: 5px 7px;
+    padding: 14px 10px;
+  }
+
+  .player-avatar {
+    display: none;
+  }
+
+  .player-meta {
+    gap: 0;
+  }
+
+  .score {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    font-size: 1.8rem;
+  }
+
+  .score-center strong {
+    font-size: 1.35rem;
+  }
+
+  .room-top {
+    padding: 15px;
+  }
+
+  .copy-pill {
+    display: none;
+  }
+
+  .connection-badge {
+    padding-inline: 9px;
+    font-size: 0.66rem;
+  }
+
+  .ready-list {
+    grid-template-columns: 1fr;
+  }
+
+  .lobby-panel,
+  .game-panel,
+  .match-panel {
+    padding: 20px 16px;
+    border-radius: 25px;
+  }
+
+  .timer {
+    width: 72px;
+  }
+
+  .timer span {
+    font-size: 1.5rem;
+  }
+
+  .game-actions {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .submission-status {
+    min-height: 20px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .entry-group {
+    grid-template-columns: 1fr;
+  }
+
+  .entry-group .button {
+    width: 100%;
+  }
+
+  .room-top {
+    grid-template-columns: 1fr;
+  }
+
+  .connection-badge {
+    justify-self: start;
+  }
+
+  .game-heading h2 {
+    font-size: 1.55rem;
+  }
+}
+
+@media (max-height: 720px) and (orientation: landscape) {
+  .app-shell {
+    width: min(calc(100% - 22px), 1020px);
+  }
+
+  .board-wrap {
+    width: min(52vh, 430px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <div id="celebrationLayer" class="celebration-layer" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="brand-copy">
+          <p>İki oyunculu hafıza düellosu</p>
+          <h1>Pixel Hafıza</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="soundToggle" class="icon-button" type="button" aria-label="Ses efektlerini aç veya kapat" aria-pressed="true" title="Ses efektleri">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18 6a8.5 8.5 0 0 1 0 12"></path>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path d="m22 9-6 6"></path><path d="m16 9 6 6"></path>
+          </svg>
+        </button>
+        <button id="leaveButton" class="header-button hidden" type="button">Odadan çık</button>
+      </div>
+    </header>
+
+    <section id="configError" class="notice notice-error hidden" aria-live="polite"></section>
+    <section id="toast" class="toast hidden" aria-live="polite"></section>
+
+    <section id="homeScreen" class="screen card home-card">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="kicker">GÖR · EZBERLE · ÇİZ</p>
+          <h2>Deseni yakala.<br><em>Rakibini geç.</em></h2>
+          <p>4×4 desen yalnızca 5 saniye görünür. Kaybolduğunda hatırladığın kareleri işaretle. En doğru ve en hızlı oyuncu raundu alır.</p>
+          <div class="rule-chips" aria-label="Oyun kuralları">
+            <span class="rule-chip"><i></i>5 sn ezber</span>
+            <span class="rule-chip"><i></i>20 sn çizim</span>
+            <span class="rule-chip"><i></i>İlk 3 kazanır</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-orbit"></div>
+          <div class="mini-grid">
+            <span></span><span class="filled cyan"></span><span></span><span class="filled"></span>
+            <span class="filled"></span><span class="filled cyan"></span><span></span><span></span>
+            <span></span><span class="filled"></span><span class="filled cyan"></span><span></span>
+            <span class="filled cyan"></span><span></span><span></span><span class="filled"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="entry-panel">
+        <div class="create-block">
+          <label class="field" for="playerNameInput">
+            <span>Oyuncu adın</span>
+            <span class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>
+              <input id="playerNameInput" maxlength="16" autocomplete="nickname" placeholder="Örn. Ahmet">
+            </span>
+          </label>
+          <button id="createRoomButton" class="button button-primary" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+            Oda oluştur
+          </button>
+        </div>
+
+        <div class="entry-divider"><span>YA DA</span></div>
+
+        <div class="create-block">
+          <label class="field" for="roomCodeInput">
+            <span>Arkadaşının oda kodu</span>
+            <span class="input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"></path><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"></path></svg>
+              <input id="roomCodeInput" maxlength="6" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A1B2C3">
+            </span>
+          </label>
+          <div class="entry-group">
+            <button id="joinRoomButton" class="button button-secondary" type="button">
+              Oyuna katıl
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="small-note">Odayı oluşturduktan sonra çıkan 6 karakterli kodu arkadaşına gönder. İkiniz de “Hazırım” dediğiniz anda maç otomatik başlar.</p>
+    </section>
+
+    <section id="roomScreen" class="screen room-stack hidden">
+      <div class="room-top card">
+        <div class="room-code-wrap">
+          <p class="label">ODA KODU</p>
+          <button id="copyCodeButton" class="room-code" type="button" title="Kodu kopyala">
+            <span id="roomCodeText">------</span>
+            <small class="copy-pill">KOPYALA</small>
+          </button>
+        </div>
+        <div id="connectionBadge" class="connection-badge">Bağlanıyor…</div>
+      </div>
+
+      <section class="score-card card" aria-label="Skor">
+        <div id="playerOneScore" class="player-score">
+          <span class="player-avatar" aria-hidden="true">1</span>
+          <span class="player-meta">
+            <span class="player-seat">1. Oyuncu</span>
+            <strong class="player-name">Bekleniyor…</strong>
+          </span>
+          <span class="score">0</span>
+        </div>
+        <div class="score-center">
+          <span>HEDEF</span>
+          <strong>3</strong>
+        </div>
+        <div id="playerTwoScore" class="player-score player-score-right">
+          <span class="player-avatar" aria-hidden="true">2</span>
+          <span class="player-meta">
+            <span class="player-seat">2. Oyuncu</span>
+            <strong class="player-name">Bekleniyor…</strong>
+          </span>
+          <span class="score">0</span>
+        </div>
+      </section>
+
+      <section id="lobbyPanel" class="card lobby-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="label">BEKLEME ODASI</p>
+            <h2 id="lobbyTitle">İkinci oyuncu bekleniyor</h2>
+            <p id="lobbyText">Oda kodunu arkadaşına gönder.</p>
+          </div>
+          <div class="waiting-pulse" aria-hidden="true"></div>
+        </div>
+        <div id="readyList" class="ready-list"></div>
+        <button id="readyButton" class="button button-primary" type="button">Hazırım</button>
+      </section>
+
+      <section id="gamePanel" class="card game-panel hidden">
+        <div class="game-heading">
+          <div>
+            <p id="roundLabel" class="label">RAUND 1</p>
+            <h2 id="phaseTitle">Hazırlan</h2>
+          </div>
+          <div id="timer" class="timer" aria-live="polite">
+            <span id="timerValue">--</span>
+            <small id="timerUnit">sn</small>
+          </div>
+        </div>
+
+        <p id="phaseText" class="phase-text">Oyun birazdan başlayacak.</p>
+        <div class="phase-track" aria-hidden="true"><span class="phase-step"></span><span class="phase-step"></span><span class="phase-step"></span></div>
+
+        <div class="board-wrap">
+          <div class="board-glow" aria-hidden="true"></div>
+          <div id="board" class="board" role="grid" aria-label="4'e 4 çizim alanı"></div>
+        </div>
+
+        <div class="game-actions">
+          <button id="submitButton" class="button button-primary" type="button" disabled>Bitirdim</button>
+          <span id="submissionStatus" class="submission-status"></span>
+        </div>
+
+        <section id="roundResult" class="round-result hidden" aria-live="polite">
+          <p class="label">RAUND SONUCU</p>
+          <h3 id="roundResultTitle"></h3>
+          <div id="roundResultDetails" class="result-details"></div>
+        </section>
+      </section>
+
+      <section id="matchPanel" class="card match-panel hidden">
+        <div class="match-crown" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 7 4 4 5-7 5 7 4-4-2 11H5L3 7Z"></path><path d="M5 21h14"></path></svg>
+        </div>
+        <p class="label">MAÇ BİTTİ</p>
+        <h2 id="matchTitle">Kazanan</h2>
+        <p id="matchText"></p>
+        <button id="rematchButton" class="button button-primary" type="button">Tekrar oyna</button>
+      </section>
+    </section>
+  </main>
+
+
+  <script>
+window.GAME_CONFIG = {
+  SUPABASE_URL: "https://navgdiiqgpmqaaozvjyn.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_RjNTSQmpT8TqLY3CndaK1w_sT7w7IMK"
+};
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+(() => {
+  "use strict";
+
+  const config = window.GAME_CONFIG ?? {};
+  const hasValidConfig =
+    typeof config.SUPABASE_URL === "string" &&
+    config.SUPABASE_URL.startsWith("https://") &&
+    !config.SUPABASE_URL.includes("YOUR_PROJECT") &&
+    typeof config.SUPABASE_PUBLISHABLE_KEY === "string" &&
+    !config.SUPABASE_PUBLISHABLE_KEY.includes("YOUR_KEY");
+
+  const $ = (selector) => document.querySelector(selector);
+
+  const elements = {
+    configError: $("#configError"),
+    toast: $("#toast"),
+    celebrationLayer: $("#celebrationLayer"),
+    soundToggle: $("#soundToggle"),
+    soundOnIcon: $("#soundOnIcon"),
+    soundOffIcon: $("#soundOffIcon"),
+    homeScreen: $("#homeScreen"),
+    roomScreen: $("#roomScreen"),
+    leaveButton: $("#leaveButton"),
+    playerNameInput: $("#playerNameInput"),
+    roomCodeInput: $("#roomCodeInput"),
+    createRoomButton: $("#createRoomButton"),
+    joinRoomButton: $("#joinRoomButton"),
+    copyCodeButton: $("#copyCodeButton"),
+    roomCodeText: $("#roomCodeText"),
+    connectionBadge: $("#connectionBadge"),
+    playerOneScore: $("#playerOneScore"),
+    playerTwoScore: $("#playerTwoScore"),
+    lobbyPanel: $("#lobbyPanel"),
+    lobbyTitle: $("#lobbyTitle"),
+    lobbyText: $("#lobbyText"),
+    readyList: $("#readyList"),
+    readyButton: $("#readyButton"),
+    gamePanel: $("#gamePanel"),
+    roundLabel: $("#roundLabel"),
+    phaseTitle: $("#phaseTitle"),
+    phaseText: $("#phaseText"),
+    timer: $("#timer"),
+    timerValue: $("#timerValue"),
+    timerUnit: $("#timerUnit"),
+    board: $("#board"),
+    submitButton: $("#submitButton"),
+    submissionStatus: $("#submissionStatus"),
+    roundResult: $("#roundResult"),
+    roundResultTitle: $("#roundResultTitle"),
+    roundResultDetails: $("#roundResultDetails"),
+    matchPanel: $("#matchPanel"),
+    matchTitle: $("#matchTitle"),
+    matchText: $("#matchText"),
+    rematchButton: $("#rematchButton")
+  };
+
+  let client = null;
+  let user = null;
+  let roomId = localStorage.getItem("pixelMemoryRoomId");
+  let state = null;
+  let roomChannel = null;
+  let board = Array(16).fill(0);
+  let currentRoundId = null;
+  let cachedPattern = null;
+  let serverOffsetMs = 0;
+  let refreshInFlight = null;
+  let boundaryTimer = null;
+  let toastTimer = null;
+  let autoSubmittingRoundId = null;
+  let finalizingRoundId = null;
+  let lastRenderedPhase = null;
+  let lastCountdownKey = null;
+  let lastPhaseFeedbackKey = null;
+  let lastRoundFeedbackKey = null;
+  let lastMatchFeedbackKey = null;
+  const feedback = createFeedbackEngine();
+
+  buildBoard();
+  bindEvents();
+  updateSoundButton();
+  document.body.dataset.phase = "home";
+  initialize();
+
+  async function initialize() {
+    const savedName = localStorage.getItem("pixelMemoryPlayerName");
+    if (savedName) elements.playerNameInput.value = savedName;
+
+    if (!hasValidConfig || !window.supabase?.createClient) {
+      showConfigError(
+        "Bu HTML dosyasındaki Supabase Project URL veya Publishable Key ayarı eksik."
+      );
+      setHomeButtonsDisabled(true);
+      return;
+    }
+
+    client = window.supabase.createClient(
+      config.SUPABASE_URL,
+      config.SUPABASE_PUBLISHABLE_KEY,
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false
+        }
+      }
+    );
+
+    try {
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+
+      if (!sessionData.session) {
+        const { data, error } = await client.auth.signInAnonymously();
+        if (error) throw error;
+        user = data.user;
+      } else {
+        user = sessionData.session.user;
+      }
+
+      if (!user) throw new Error("Anonim oturum oluşturulamadı.");
+
+      if (roomId) {
+        await enterRoom(roomId, false);
+      }
+    } catch (error) {
+      handleError(error, "Supabase bağlantısı kurulamadı.");
+    }
+  }
+
+  function bindEvents() {
+    elements.createRoomButton.addEventListener("click", createRoom);
+    elements.joinRoomButton.addEventListener("click", joinRoom);
+    elements.readyButton.addEventListener("click", setReady);
+    elements.submitButton.addEventListener("click", () => submitDrawing(false));
+    elements.rematchButton.addEventListener("click", rematch);
+    elements.leaveButton.addEventListener("click", leaveRoom);
+    elements.copyCodeButton.addEventListener("click", copyRoomCode);
+    elements.soundToggle.addEventListener("click", toggleSound);
+
+    document.addEventListener("pointerdown", () => feedback.unlock(), { once: true, passive: true });
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (button && !button.disabled && !button.classList.contains("cell") && button !== elements.soundToggle) {
+        feedback.tap();
+      }
+    }, true);
+
+    elements.roomCodeInput.addEventListener("input", () => {
+      elements.roomCodeInput.value = elements.roomCodeInput.value
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "")
+        .slice(0, 6);
+    });
+
+    elements.roomCodeInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") joinRoom();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && roomId) refreshState();
+    });
+
+    window.addEventListener("online", () => {
+      setConnectionState("online");
+      if (roomId) refreshState();
+    });
+
+    window.addEventListener("offline", () => setConnectionState("offline"));
+  }
+
+  function buildBoard() {
+    elements.board.innerHTML = "";
+    for (let index = 0; index < 16; index += 1) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cell";
+      cell.dataset.index = String(index);
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-label", `${Math.floor(index / 4) + 1}. satır, ${(index % 4) + 1}. sütun`);
+      cell.addEventListener("click", () => toggleCell(index));
+      elements.board.appendChild(cell);
+    }
+  }
+
+  async function createRoom() {
+    const name = getValidatedName();
+    if (!name || !client || !user) return;
+
+    setBusy(elements.createRoomButton, true, "Oluşturuluyor…");
+    try {
+      localStorage.setItem("pixelMemoryPlayerName", name);
+      const data = await rpc("create_room", { p_name: name });
+      await enterRoom(data.room_id, true);
+      feedback.success();
+      vibrate([28, 32, 48]);
+      showToast(`Oda oluşturuldu: ${data.code}`);
+    } catch (error) {
+      handleError(error, "Oda oluşturulamadı.");
+    } finally {
+      setBusy(elements.createRoomButton, false);
+    }
+  }
+
+  async function joinRoom() {
+    const name = getValidatedName();
+    if (!name || !client || !user) return;
+
+    const code = elements.roomCodeInput.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) {
+      showToast("6 karakterli geçerli bir oda kodu yaz.");
+      elements.roomCodeInput.focus();
+      return;
+    }
+
+    setBusy(elements.joinRoomButton, true, "Katılıyor…");
+    try {
+      localStorage.setItem("pixelMemoryPlayerName", name);
+      const data = await rpc("join_room", { p_code: code, p_name: name });
+      await enterRoom(data.room_id, true);
+      feedback.success();
+      vibrate([28, 32, 48]);
+      showToast("Odaya katıldın.");
+    } catch (error) {
+      handleError(error, "Odaya katılınamadı.");
+    } finally {
+      setBusy(elements.joinRoomButton, false);
+    }
+  }
+
+  async function enterRoom(newRoomId, subscribe = true) {
+    roomId = newRoomId;
+    localStorage.setItem("pixelMemoryRoomId", roomId);
+    showRoomScreen();
+
+    if (subscribe || !roomChannel) {
+      await subscribeToRoom(roomId);
+    }
+
+    try {
+      await refreshState();
+    } catch (error) {
+      localStorage.removeItem("pixelMemoryRoomId");
+      roomId = null;
+      showHomeScreen();
+      throw error;
+    }
+  }
+
+  async function subscribeToRoom(targetRoomId) {
+    if (!client) return;
+
+    if (roomChannel) {
+      await client.removeChannel(roomChannel);
+      roomChannel = null;
+    }
+
+    setConnectionState("connecting");
+
+    roomChannel = client
+      .channel(`pixel-memory-room-${targetRoomId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "room_events",
+          filter: `room_id=eq.${targetRoomId}`
+        },
+        () => refreshState()
+      )
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") setConnectionState("online");
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setConnectionState("offline");
+        }
+      });
+  }
+
+  async function refreshState() {
+    if (!client || !roomId) return null;
+    if (refreshInFlight) return refreshInFlight;
+
+    refreshInFlight = (async () => {
+      const requestStart = Date.now();
+      try {
+        const freshState = await rpc("get_room_state", { p_room_id: roomId });
+        const requestEnd = Date.now();
+        const serverNow = Date.parse(freshState.server_now);
+
+        if (Number.isFinite(serverNow)) {
+          serverOffsetMs = serverNow - (requestStart + requestEnd) / 2;
+        }
+
+        applyFreshState(freshState);
+        return freshState;
+      } finally {
+        refreshInFlight = null;
+      }
+    })();
+
+    return refreshInFlight;
+  }
+
+  function applyFreshState(freshState) {
+    state = freshState;
+    const round = state.round;
+
+    if (!round || round.id !== currentRoundId) {
+      currentRoundId = round?.id ?? null;
+      board = Array(16).fill(0);
+      cachedPattern = null;
+      autoSubmittingRoundId = null;
+      finalizingRoundId = null;
+      lastRenderedPhase = null;
+    }
+
+    if (Array.isArray(round?.pattern) && round.pattern.length === 16) {
+      cachedPattern = round.pattern.map(Number);
+    }
+
+    render();
+    scheduleBoundaryRefresh();
+  }
+
+  function render() {
+    if (!state) return;
+
+    elements.roomCodeText.textContent = state.room.code;
+    renderScores();
+    renderReadyList();
+
+    const roomStatus = state.room.status;
+    const hasTwoPlayers = state.players.length === 2;
+
+    elements.lobbyPanel.classList.toggle("hidden", roomStatus !== "waiting");
+    elements.gamePanel.classList.toggle("hidden", roomStatus === "waiting");
+    elements.matchPanel.classList.toggle("hidden", roomStatus !== "finished");
+
+    if (roomStatus === "waiting") {
+      elements.lobbyTitle.textContent = hasTwoPlayers
+        ? "İkiniz de hazır olduğunuzda oyun başlayacak"
+        : "İkinci oyuncu bekleniyor";
+      elements.lobbyText.textContent = hasTwoPlayers
+        ? "Hazır düğmesine bas. İki oyuncu da hazır olduğunda ortak geri sayım başlar."
+        : "Oda kodunu arkadaşına gönder.";
+
+      const me = state.players.find((player) => player.id === state.me);
+      elements.readyButton.disabled = !hasTwoPlayers || Boolean(me?.ready);
+      elements.readyButton.textContent = me?.ready ? "Hazırsın" : "Hazırım";
+      return;
+    }
+
+    if (roomStatus === "finished") {
+      renderMatchResult();
+    }
+
+    renderGame();
+  }
+
+  function renderScores() {
+    const playerOne = state.players.find((player) => Number(player.seat) === 1);
+    const playerTwo = state.players.find((player) => Number(player.seat) === 2);
+    fillScoreCard(elements.playerOneScore, playerOne, "1. Oyuncu");
+    fillScoreCard(elements.playerTwoScore, playerTwo, "2. Oyuncu");
+  }
+
+  function fillScoreCard(container, player, seatLabel) {
+    container.querySelector(".player-seat").textContent =
+      player?.id === state.me ? `${seatLabel} · Sen` : seatLabel;
+    container.querySelector(".player-name").textContent = player?.name ?? "Bekleniyor…";
+    container.querySelector(".score").textContent = String(player?.score ?? 0);
+  }
+
+  function renderReadyList() {
+    elements.readyList.innerHTML = "";
+    for (const player of state.players) {
+      const item = document.createElement("div");
+      item.className = "ready-item";
+
+      const name = document.createElement("strong");
+      name.textContent = player.id === state.me ? `${player.name} (Sen)` : player.name;
+
+      const ready = document.createElement("span");
+      ready.className = `ready-state${player.ready ? " is-ready" : ""}`;
+      ready.textContent = player.ready ? "Hazır" : "Bekliyor";
+
+      item.append(name, ready);
+      elements.readyList.appendChild(item);
+    }
+
+    if (state.players.length < 2) {
+      const item = document.createElement("div");
+      item.className = "ready-item";
+      item.innerHTML = "<strong>2. oyuncu</strong><span class=\"ready-state\">Bekleniyor</span>";
+      elements.readyList.appendChild(item);
+    }
+  }
+
+  function renderGame() {
+    const round = state.round;
+    if (!round) {
+      elements.phaseTitle.textContent = "Raund hazırlanıyor";
+      elements.phaseText.textContent = "Ortak oyun verisi bekleniyor.";
+      elements.timerValue.textContent = "--";
+      setBoardMode("locked", Array(16).fill(0));
+      return;
+    }
+
+    const phase = calculatePhase(round);
+    document.body.dataset.phase = phase;
+    elements.roundLabel.textContent = `RAUND ${round.number}`;
+    handlePhaseFeedback(round, phase);
+    renderRoundResult(phase);
+
+    if (phase !== lastRenderedPhase) {
+      lastRenderedPhase = phase;
+      if (phase === "preview" && !cachedPattern) {
+        setTimeout(() => refreshState(), 80);
+      }
+    }
+
+    const submitted = Boolean(round.my_submitted);
+
+    switch (phase) {
+      case "waiting": {
+        const seconds = Math.max(0, Math.ceil(msUntil(round.preview_starts_at) / 1000));
+        elements.phaseTitle.textContent = "Hazırlan";
+        elements.phaseText.textContent = "Desen birazdan gösterilecek.";
+        setTimer(seconds, "sn", 3);
+        setBoardMode("locked", Array(16).fill(0));
+        elements.submitButton.disabled = true;
+        elements.submissionStatus.textContent = "";
+        break;
+      }
+
+      case "preview": {
+        const seconds = Math.max(0, Math.ceil(msUntil(round.draw_starts_at) / 1000));
+        elements.phaseTitle.textContent = "Deseni ezberle";
+        elements.phaseText.textContent = "Boyalı karelerin yerlerini hatırla. Süre bitince desen kaybolacak.";
+        setTimer(seconds, "sn", 5);
+        setBoardMode("preview", cachedPattern ?? Array(16).fill(0));
+        elements.submitButton.disabled = true;
+        elements.submissionStatus.textContent = "";
+        break;
+      }
+
+      case "drawing": {
+        const remainingMs = msUntil(round.ends_at);
+        const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+        elements.phaseTitle.textContent = submitted ? "Çizimin gönderildi" : "Şimdi sen çiz";
+        elements.phaseText.textContent = submitted
+          ? "Rakibinin göndermesi veya sürenin bitmesi bekleniyor."
+          : "Karelere dokunarak hatırladığın deseni oluştur.";
+        setTimer(seconds, "sn", 20);
+        setBoardMode(submitted ? "locked-drawing" : "editable", board);
+        elements.submitButton.disabled = submitted || remainingMs <= 0;
+        elements.submitButton.textContent = submitted ? "Gönderildi" : "Bitirdim";
+        elements.submissionStatus.textContent =
+          round.submitted_count > 0
+            ? `${round.submitted_count}/2 oyuncu çizimini gönderdi.`
+            : "Henüz gönderim yok.";
+
+        if (remainingMs <= 150 && !submitted) {
+          submitDrawing(true);
+        }
+        break;
+      }
+
+      case "grace":
+      case "expired": {
+        elements.phaseTitle.textContent = "Süre doldu";
+        elements.phaseText.textContent = "Sonuç hesaplanıyor.";
+        setTimer(0, "sn", 20);
+        setBoardMode("locked-drawing", board);
+        elements.submitButton.disabled = true;
+        elements.submissionStatus.textContent = "Sunucu sonucu doğruluyor.";
+
+        if (phase === "expired") finalizeExpiredRound(round.id);
+        break;
+      }
+
+      case "finished":
+      default: {
+        elements.phaseTitle.textContent = "Raund tamamlandı";
+        elements.phaseText.textContent = "Sonraki raund hazırlanıyor.";
+        setTimer(0, "sn", 20);
+        setBoardMode("locked", board);
+        elements.submitButton.disabled = true;
+      }
+    }
+  }
+
+  function calculatePhase(round) {
+    if (round.status === "finished") return "finished";
+    const now = serverNowMs();
+    const preview = Date.parse(round.preview_starts_at);
+    const draw = Date.parse(round.draw_starts_at);
+    const end = Date.parse(round.ends_at);
+
+    if (now < preview) return "waiting";
+    if (now < draw) return "preview";
+    if (now < end) return "drawing";
+    if (now < end + 1100) return "grace";
+    return "expired";
+  }
+
+  function renderRoundResult(phase) {
+    const result = state.last_result;
+    const currentRound = state.round;
+
+    const shouldShow =
+      Boolean(result) &&
+      (
+        state.room.status === "finished" ||
+        (
+          currentRound &&
+          Number(result.round_number) === Number(currentRound.number) - 1 &&
+          phase === "waiting"
+        )
+      );
+
+    elements.roundResult.classList.toggle("hidden", !shouldShow);
+    if (!shouldShow) return;
+
+    const feedbackKey = `${result.round_number}:${result.winner_id ?? "tie"}`;
+    if (state.room.status !== "finished" && lastRoundFeedbackKey !== feedbackKey) {
+      lastRoundFeedbackKey = feedbackKey;
+      if (result.winner_id === state.me) {
+        feedback.win();
+        vibrate([45, 35, 85]);
+        celebrate(24);
+      } else if (result.winner_id) {
+        feedback.lose();
+        vibrate([25, 35, 25]);
+      } else {
+        feedback.tie();
+        vibrate(25);
+      }
+    }
+
+    const winner = state.players.find((player) => player.id === result.winner_id);
+    if (winner) {
+      elements.roundResultTitle.textContent =
+        winner.id === state.me ? "Bu raundu sen kazandın." : `${winner.name} raundu kazandı.`;
+    } else {
+      elements.roundResultTitle.textContent = "Bu raundda puan çıkmadı.";
+    }
+
+    elements.roundResultDetails.innerHTML = "";
+    for (const playerResult of result.players ?? []) {
+      const row = document.createElement("div");
+      row.className = "result-row";
+      const score =
+        Number(playerResult.correct_cells) < 0
+          ? "Göndermedi"
+          : `${playerResult.correct_cells}/16 doğru`;
+      row.innerHTML = `<span></span><span></span>`;
+      row.children[0].textContent =
+        playerResult.id === state.me ? `${playerResult.name} (Sen)` : playerResult.name;
+      row.children[1].textContent = score;
+      elements.roundResultDetails.appendChild(row);
+    }
+  }
+
+  function renderMatchResult() {
+    const winner = state.players.find((player) => player.id === state.room.winner_id);
+    if (!winner) {
+      elements.matchTitle.textContent = "Maç tamamlandı";
+      elements.matchText.textContent = "Kazanan bilgisi alınamadı.";
+      return;
+    }
+
+    elements.matchTitle.textContent =
+      winner.id === state.me ? "Maçı sen kazandın." : `${winner.name} maçı kazandı.`;
+    elements.matchText.textContent = `İlk ${state.room.target_score} puana ulaşan oyuncu maçı aldı.`;
+
+    const matchKey = `${state.room.id ?? roomId}:${state.room.winner_id}`;
+    if (lastMatchFeedbackKey !== matchKey) {
+      lastMatchFeedbackKey = matchKey;
+      if (winner.id === state.me) {
+        feedback.matchWin();
+        vibrate([70, 35, 70, 35, 120]);
+        celebrate(52);
+      } else {
+        feedback.lose();
+        vibrate([35, 45, 35]);
+      }
+    }
+  }
+
+  function setBoardMode(mode, values) {
+    const cells = elements.board.querySelectorAll(".cell");
+    cells.forEach((cell, index) => {
+      const filled = Number(values[index]) === 1;
+      cell.classList.toggle("filled", filled);
+      cell.classList.toggle("editable", mode === "editable");
+      cell.classList.toggle("preview", mode === "preview" && filled);
+      cell.classList.toggle("disabled", mode.startsWith("locked"));
+      cell.disabled = mode !== "editable";
+      cell.setAttribute("aria-pressed", String(filled));
+    });
+  }
+
+  function toggleCell(index) {
+    if (!state?.round || calculatePhase(state.round) !== "drawing" || state.round.my_submitted) {
+      return;
+    }
+
+    board[index] = board[index] === 1 ? 0 : 1;
+    feedback.cell(board[index] === 1);
+    vibrate(10);
+    setBoardMode("editable", board);
+  }
+
+  async function setReady() {
+    if (!roomId) return;
+    setBusy(elements.readyButton, true, "Kaydediliyor…");
+    try {
+      const freshState = await rpc("set_ready", { p_room_id: roomId });
+      applyFreshState(freshState);
+      feedback.ready();
+      vibrate([22, 25, 35]);
+    } catch (error) {
+      handleError(error, "Hazır durumu gönderilemedi.");
+    } finally {
+      setBusy(elements.readyButton, false);
+      if (state) render();
+    }
+  }
+
+  async function submitDrawing(isAutomatic) {
+    const round = state?.round;
+    if (!round || round.my_submitted || autoSubmittingRoundId === round.id) return;
+
+    autoSubmittingRoundId = round.id;
+    elements.submitButton.disabled = true;
+    elements.submissionStatus.textContent = isAutomatic
+      ? "Süre dolduğu için çizimin gönderiliyor…"
+      : "Çizimin doğrulanıyor…";
+
+    try {
+      const freshState = await rpc("submit_drawing", {
+        p_round_id: round.id,
+        p_drawing: board
+      });
+      applyFreshState(freshState);
+      feedback.submit();
+      vibrate([32, 25, 48]);
+    } catch (error) {
+      autoSubmittingRoundId = null;
+      if (String(error.message).toLowerCase().includes("süre")) {
+        await finalizeExpiredRound(round.id);
+      } else {
+        handleError(error, "Çizim gönderilemedi.");
+        elements.submitButton.disabled = false;
+      }
+    }
+  }
+
+  async function finalizeExpiredRound(roundIdToFinalize) {
+    if (!roundIdToFinalize || finalizingRoundId === roundIdToFinalize) return;
+    finalizingRoundId = roundIdToFinalize;
+
+    try {
+      const freshState = await rpc("finalize_expired_round", {
+        p_round_id: roundIdToFinalize
+      });
+      applyFreshState(freshState);
+    } catch (error) {
+      finalizingRoundId = null;
+      if (!String(error.message).toLowerCase().includes("henüz")) {
+        handleError(error, "Raund sonucu alınamadı.");
+      } else {
+        setTimeout(() => finalizeExpiredRound(roundIdToFinalize), 450);
+      }
+    }
+  }
+
+  async function rematch() {
+    if (!roomId) return;
+    setBusy(elements.rematchButton, true, "Hazırlanıyor…");
+    try {
+      const freshState = await rpc("rematch", { p_room_id: roomId });
+      applyFreshState(freshState);
+      feedback.success();
+      vibrate([25, 25, 40]);
+    } catch (error) {
+      handleError(error, "Yeni maç başlatılamadı.");
+    } finally {
+      setBusy(elements.rematchButton, false);
+    }
+  }
+
+  async function leaveRoom() {
+    if (!roomId) return;
+    elements.leaveButton.disabled = true;
+
+    try {
+      await rpc("leave_room", { p_room_id: roomId });
+    } catch (error) {
+      console.warn("Odadan çıkış sunucuya bildirilemedi:", error);
+    } finally {
+      if (client && roomChannel) {
+        await client.removeChannel(roomChannel);
+      }
+      roomChannel = null;
+      roomId = null;
+      state = null;
+      currentRoundId = null;
+      cachedPattern = null;
+      board = Array(16).fill(0);
+      clearTimeout(boundaryTimer);
+      localStorage.removeItem("pixelMemoryRoomId");
+      elements.leaveButton.disabled = false;
+      showHomeScreen();
+    }
+  }
+
+  async function copyRoomCode() {
+    const code = state?.room?.code;
+    if (!code) return;
+
+    try {
+      await navigator.clipboard.writeText(code);
+      feedback.copy();
+      vibrate(14);
+      showToast("Oda kodu kopyalandı.");
+    } catch {
+      showToast(`Oda kodu: ${code}`);
+    }
+  }
+
+  function scheduleBoundaryRefresh() {
+    clearTimeout(boundaryTimer);
+    const round = state?.round;
+    if (!round || round.status === "finished") return;
+
+    const now = serverNowMs();
+    const boundaries = [
+      Date.parse(round.preview_starts_at),
+      Date.parse(round.draw_starts_at),
+      Date.parse(round.ends_at),
+      Date.parse(round.ends_at) + 1150
+    ].filter((time) => Number.isFinite(time) && time > now + 20);
+
+    if (boundaries.length === 0) return;
+    const next = Math.min(...boundaries);
+    boundaryTimer = setTimeout(() => {
+      render();
+      refreshState();
+    }, Math.max(40, next - now + 70));
+  }
+
+  function setTimer(value, unit, maximum = 20) {
+    const numericValue = Math.max(0, Number(value) || 0);
+    const safeMaximum = Math.max(1, Number(maximum) || 1);
+    const ratio = Math.min(1, numericValue / safeMaximum);
+
+    elements.timerValue.textContent = String(value);
+    elements.timerUnit.textContent = unit;
+    elements.timer.style.setProperty("--timer-progress", `${ratio * 360}deg`);
+    elements.timer.classList.toggle("is-danger", numericValue > 0 && numericValue <= 5);
+
+    const phase = state?.round ? calculatePhase(state.round) : "none";
+    if (numericValue > 0 && numericValue <= 3 && ["waiting", "preview", "drawing"].includes(phase)) {
+      const key = `${currentRoundId}:${phase}:${numericValue}`;
+      if (lastCountdownKey !== key) {
+        lastCountdownKey = key;
+        feedback.countdown(numericValue);
+        vibrate(numericValue === 1 ? 25 : 10);
+      }
+    }
+  }
+
+  function serverNowMs() {
+    return Date.now() + serverOffsetMs;
+  }
+
+  function msUntil(timestamp) {
+    return Date.parse(timestamp) - serverNowMs();
+  }
+
+  async function rpc(functionName, params) {
+    const { data, error } = await client.rpc(functionName, params);
+    if (error) throw normalizeSupabaseError(error);
+    return data;
+  }
+
+  function normalizeSupabaseError(error) {
+    const message = error?.message || "Bilinmeyen Supabase hatası.";
+    const translations = [
+      ["Room not found", "Oda bulunamadı."],
+      ["Room is full", "Bu oda dolu."],
+      ["Room is not waiting", "Bu maç zaten başlamış."],
+      ["You are not a member of this room", "Bu odanın oyuncusu değilsin."],
+      ["Both players are required", "Oyunun başlaması için iki oyuncu gerekli."],
+      ["Drawing time has not started", "Çizim süresi henüz başlamadı."],
+      ["Drawing time is over", "Çizim süresi doldu."],
+      ["You already submitted", "Bu raundda çizimini zaten gönderdin."],
+      ["Anonymous authentication is required", "Anonim oturum bulunamadı."],
+      ["Anonymous sign-ins are disabled", "Supabase içinde Anonymous Sign-Ins özelliği kapalı."],
+      ["Invalid player name", "Oyuncu adı 1 ile 16 karakter arasında olmalı."],
+      ["Invalid room code", "Oda kodu geçersiz."],
+      ["Invalid drawing", "Çizim verisi geçersiz."],
+      ["Round is not active", "Bu raund artık aktif değil."],
+      ["Round has not expired yet", "Raund henüz bitmedi."],
+      ["Only finished games can be restarted", "Maç bitmeden yeniden başlatılamaz."]
+    ];
+
+    let translated = message;
+    for (const [english, turkish] of translations) {
+      if (message.includes(english)) {
+        translated = turkish;
+        break;
+      }
+    }
+
+    return new Error(translated);
+  }
+
+  function getValidatedName() {
+    const name = elements.playerNameInput.value.trim();
+    if (name.length < 1 || name.length > 16) {
+      showToast("Oyuncu adı 1 ile 16 karakter arasında olmalı.");
+      elements.playerNameInput.focus();
+      return null;
+    }
+    return name;
+  }
+
+  function showRoomScreen() {
+    elements.homeScreen.classList.add("hidden");
+    elements.roomScreen.classList.remove("hidden");
+    elements.leaveButton.classList.remove("hidden");
+    document.body.dataset.phase = "lobby";
+  }
+
+  function showHomeScreen() {
+    elements.roomScreen.classList.add("hidden");
+    elements.homeScreen.classList.remove("hidden");
+    elements.leaveButton.classList.add("hidden");
+    document.body.dataset.phase = "home";
+    lastPhaseFeedbackKey = null;
+    lastRoundFeedbackKey = null;
+    lastMatchFeedbackKey = null;
+  }
+
+  function setConnectionState(status) {
+    elements.connectionBadge.classList.remove("online", "offline");
+
+    if (status === "online") {
+      elements.connectionBadge.textContent = "Canlı bağlantı";
+      elements.connectionBadge.classList.add("online");
+    } else if (status === "offline") {
+      elements.connectionBadge.textContent = "Bağlantı koptu";
+      elements.connectionBadge.classList.add("offline");
+    } else {
+      elements.connectionBadge.textContent = "Bağlanıyor…";
+    }
+  }
+
+  function showConfigError(message) {
+    elements.configError.textContent = message;
+    elements.configError.classList.remove("hidden");
+  }
+
+  function showToast(message) {
+    clearTimeout(toastTimer);
+    elements.toast.textContent = message;
+    elements.toast.classList.remove("hidden");
+    toastTimer = setTimeout(() => elements.toast.classList.add("hidden"), 3200);
+  }
+
+  function handleError(error, fallback) {
+    console.error(error);
+    showToast(error?.message || fallback);
+  }
+
+  function setBusy(button, busy, busyText = "Bekle…") {
+    if (!button.dataset.originalHtml) button.dataset.originalHtml = button.innerHTML;
+    button.disabled = busy;
+    if (busy) button.textContent = busyText;
+    else button.innerHTML = button.dataset.originalHtml;
+  }
+
+  function setHomeButtonsDisabled(disabled) {
+    elements.createRoomButton.disabled = disabled;
+    elements.joinRoomButton.disabled = disabled;
+  }
+
+
+
+  function handlePhaseFeedback(round, phase) {
+    const key = `${round.id}:${phase}`;
+    if (lastRenderedPhase === phase && lastPhaseFeedbackKey === `phase:${key}`) return;
+
+    const phaseFeedbackKey = `phase:${key}`;
+    if (lastPhaseFeedbackKey === phaseFeedbackKey) return;
+
+    if (phase === "preview") {
+      feedback.preview();
+      vibrate([20, 25, 20]);
+    } else if (phase === "drawing") {
+      feedback.go();
+      vibrate([35, 28, 55]);
+    } else if (phase === "grace" || phase === "expired") {
+      feedback.timeUp();
+      vibrate([30, 25, 30]);
+    }
+
+    if (["preview", "drawing", "grace", "expired"].includes(phase)) {
+      lastPhaseFeedbackKey = phaseFeedbackKey;
+    }
+  }
+
+  function toggleSound() {
+    feedback.setEnabled(!feedback.isEnabled());
+    updateSoundButton();
+    if (feedback.isEnabled()) feedback.success();
+  }
+
+  function updateSoundButton() {
+    const enabled = feedback.isEnabled();
+    elements.soundToggle.setAttribute("aria-pressed", String(enabled));
+    elements.soundToggle.title = enabled ? "Ses efektlerini kapat" : "Ses efektlerini aç";
+    elements.soundOnIcon.classList.toggle("hidden", !enabled);
+    elements.soundOffIcon.classList.toggle("hidden", enabled);
+  }
+
+  function vibrate(pattern) {
+    if (typeof navigator.vibrate !== "function") return;
+    try {
+      navigator.vibrate(pattern);
+    } catch {
+      // Bazı tarayıcılar titreşimi desteklemez; oyun sessizce devam eder.
+    }
+  }
+
+  function celebrate(amount = 28) {
+    if (!elements.celebrationLayer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    elements.celebrationLayer.innerHTML = "";
+    const colors = ["#58e8ff", "#ff6b35", "#ff3f7f", "#8c7cff", "#b6ff6a", "#ffd166"];
+
+    for (let index = 0; index < amount; index += 1) {
+      const piece = document.createElement("span");
+      piece.className = "confetti";
+      piece.style.setProperty("--x", `${Math.random() * 100}%`);
+      piece.style.setProperty("--w", `${5 + Math.random() * 7}px`);
+      piece.style.setProperty("--c", colors[index % colors.length]);
+      piece.style.setProperty("--d", `${1.8 + Math.random() * 1.5}s`);
+      piece.style.setProperty("--delay", `${Math.random() * 0.35}s`);
+      piece.style.setProperty("--drift", `${-90 + Math.random() * 180}px`);
+      piece.style.setProperty("--rot", `${360 + Math.random() * 900}deg`);
+      elements.celebrationLayer.appendChild(piece);
+    }
+
+    window.setTimeout(() => {
+      elements.celebrationLayer.innerHTML = "";
+    }, 3900);
+  }
+
+  function createFeedbackEngine() {
+    let audioContext = null;
+    let enabled = localStorage.getItem("pixelMemorySoundEnabled") !== "false";
+
+    function unlock() {
+      if (!enabled) return;
+      try {
+        audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === "suspended") audioContext.resume();
+      } catch {
+        audioContext = null;
+      }
+    }
+
+    function tone(frequency, duration = 0.08, options = {}) {
+      if (!enabled) return;
+      unlock();
+      if (!audioContext) return;
+
+      const {
+        type = "sine",
+        volume = 0.045,
+        delay = 0,
+        endFrequency = frequency
+      } = options;
+
+      const start = audioContext.currentTime + delay;
+      const end = start + duration;
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.frequency.exponentialRampToValueAtTime(Math.max(30, endFrequency), end);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), start + Math.min(0.018, duration / 3));
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(end + 0.02);
+    }
+
+    function chord(notes, duration = 0.12, spacing = 0.04, options = {}) {
+      notes.forEach((note, index) => tone(note, duration, { ...options, delay: index * spacing }));
+    }
+
+    return {
+      unlock,
+      isEnabled: () => enabled,
+      setEnabled(value) {
+        enabled = Boolean(value);
+        localStorage.setItem("pixelMemorySoundEnabled", String(enabled));
+        if (enabled) unlock();
+      },
+      tap() {
+        tone(260, 0.045, { type: "triangle", volume: 0.025, endFrequency: 320 });
+      },
+      cell(isOn) {
+        tone(isOn ? 520 : 300, 0.065, {
+          type: "square",
+          volume: 0.025,
+          endFrequency: isOn ? 690 : 235
+        });
+      },
+      success() {
+        chord([440, 620, 830], 0.11, 0.055, { type: "triangle", volume: 0.042 });
+      },
+      ready() {
+        chord([360, 520], 0.09, 0.06, { type: "sine", volume: 0.04 });
+      },
+      preview() {
+        chord([330, 440, 660], 0.12, 0.055, { type: "sine", volume: 0.038 });
+      },
+      go() {
+        tone(260, 0.08, { type: "sawtooth", volume: 0.035, endFrequency: 760 });
+        tone(760, 0.12, { type: "triangle", volume: 0.04, delay: 0.08, endFrequency: 980 });
+      },
+      countdown(number) {
+        tone(number === 1 ? 780 : 510, number === 1 ? 0.12 : 0.07, {
+          type: "square",
+          volume: number === 1 ? 0.04 : 0.026,
+          endFrequency: number === 1 ? 980 : 500
+        });
+      },
+      submit() {
+        chord([520, 700], 0.1, 0.05, { type: "triangle", volume: 0.04 });
+      },
+      copy() {
+        tone(640, 0.07, { type: "sine", volume: 0.032, endFrequency: 880 });
+      },
+      timeUp() {
+        tone(390, 0.16, { type: "sawtooth", volume: 0.032, endFrequency: 150 });
+      },
+      win() {
+        chord([523, 659, 784, 1046], 0.18, 0.075, { type: "triangle", volume: 0.05 });
+      },
+      matchWin() {
+        chord([392, 523, 659, 784, 1046], 0.22, 0.08, { type: "triangle", volume: 0.055 });
+      },
+      lose() {
+        chord([300, 245, 190], 0.16, 0.07, { type: "sine", volume: 0.038 });
+      },
+      tie() {
+        chord([440, 440], 0.08, 0.12, { type: "sine", volume: 0.03 });
+      }
+    };
+  }
+
+  setInterval(() => {
+    if (state?.room?.status === "playing") renderGame();
+  }, 120);
+})();
+
+  </script>
+</body>
+</html>
